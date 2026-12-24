@@ -381,6 +381,7 @@ extern	int		isDirectory (const char *);				// Test if an existing directory
 extern	int		isFile (const char *);					// Test if an existing file
 extern	int		isPhysical (const char *);				// Test if path is physically valid
 extern  int		isWild (const char *);					// Test if a "wild" path (has '?' or '*')
+extern  int		isRWild (const char *);					// Test if a "wild" path (has "**")
 extern	int 	fnParse (const char *, int *, int *);	/* Parse a filename path */
 //extern int	pmatch (char *, char *, int);			/* Test two fnames for match (deprecated) */
 //extern int	psubmatch (char *, char *, int);		/* Test two fnames for submatch (deprecated) */
