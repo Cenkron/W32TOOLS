@@ -312,8 +312,6 @@ main (
 
 	if (isWild(dst))
 		fatal("Destination cannot be wild");
-	if (pnOverlap(src, dst))
-		fatal("Source, destination overlap");
 
 	// if src is an existing file, and dst could be a valid filename after copying
 	// then treat it as a file copy with rename of the dst name
@@ -326,17 +324,23 @@ main (
 
 	// Handle the single file copy and rename case
 
-	if ((fnchkfil(src))
-	&&  (! fnchkdir(dst))
-	&&  (fnValidName(dst)))
+	if (nargs == 2)
 		{
-		if (v_flag)
-			printf("Doing a copy-rename to:  \"%s\"\n", dst);
-		copy_rename	= TRUE;
-		}
+		if ((fnchkfil(src))
+		&&  (! fnchkdir(dst))
+		&&  (fnValidName(dst)))
+			{
+			if (v_flag)
+				printf("Doing a copy-rename to:  \"%s\"\n", dst);
+			copy_rename	= TRUE;
+			}
 
-	else if (fnchkfil(dst) != FWERR_NONE)
-		fatal("Destination cannot be an existing file");
+		// Copying to a specified destination directory,
+		// so it must not be an existing file
+		
+		else if (fnchkfil(dst) != FWERR_NONE)
+			fatal("Destination directory cannot be an existing file");
+		}
 
 	if (v_flag)
 		printf("Doing a normal copy to:  \"%s\"\n", dst);
@@ -366,10 +370,10 @@ filepair(     				/* Process the pathname pairs */
 	char *pDstEffPath;		/* Pointer to the path2 pathname */
 
 	if (v_flag > 3)
-		{	
+{	
 printf("FP srcp: \"%s\"\n", pSrcPath);
 printf("FP dstp: \"%s\"\n", pDstPath);
-		}
+}
 	if (fnParse(pSrcPath, &CatIndex, &TermIndex) < 0)	/* Set pointer to construct path2 */
 		fatal("src pathspec error");
 
@@ -407,12 +411,12 @@ printf("FP dstp: \"%s\"\n", pDstPath);
 				{
 				pDstName = dstName;
 				if (v_flag > 3)
-					{
+{
 printf("-pDstName  \"%s\"\n", pDstName);
 printf("-pSrcPath  \"%s\"\n", pDstPath);
 printf("-pSrcName  \"%s\"\n", pSrcName);
 printf("-CatIndex  [%d]  \"%s\"\n", CatIndex, (pSrcName + CatIndex));
-					}
+}
 				if ((_fncatpth(pDstName, pDstPath, (pSrcName + CatIndex))) != 0)
 					fatal("dst pathspec error 3");
 				if (v_flag > 3)
@@ -423,12 +427,12 @@ printf("-pDstName  \"%s\"\n", pDstName);
 				}
 
 			if (v_flag > 3)
-				{	
+{	
 printf("FP1 srcn: \"%s\"\n", pSrcName);
 printf("FP1 dstn: \"%s\"\n", pDstName);
 printf("FP1 EP:   \"%s\"\n", pDstEffPath);
 fflush(stdout);
-				}
+}
 
 			src_attrib	= fwtype(hp);
 			src_time	= fwgetfdt(hp);
@@ -440,12 +444,15 @@ fflush(stdout);
 				dst_size = 0;
 
 	if (v_flag >= 3)
-		{
+{
 printf("F1 srcFdt:  %010llX\n", src_time);
 printf("F2 dstFdt:  %010llX\n", dst_time);
 printf("F1 srcSize: %lld\n",    src_size);
 printf("F2 dstSize: %lld\n",    dst_size);
-		}
+}
+			if (pnOverlap(pSrcName, pDstName))
+				fatal("Source, destination overlap");
+
 			process(hp, pSrcName, pDstName, pDstEffPath);
 
 			} while ((pSrcName = fWild(hp)) != NULL);
@@ -453,10 +460,10 @@ printf("F2 dstSize: %lld\n",    dst_size);
 		}
 
 	if (v_flag)
-		{
+{
 printf("done\n");
 fflush(stdout);
-		}
+}
 	}
 
 /**********************************************************************\

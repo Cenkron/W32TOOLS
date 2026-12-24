@@ -60,6 +60,7 @@
 #include  "fWild.h"
 
 // --------------------------------------------------------------------------
+
 //	#define TEST
 //	#define DEBUG
 
@@ -406,9 +407,6 @@ prefixMatch (				// Test two pathspec prefixes for pathspec match
 	{
 	int result = FALSE;		// The returned result, assume no match or error
 
-	// Match the prefixes of the two pathspecs.
-	// Compile the SEGMENT tables for the two pathspecs.
-	
 #ifdef DEBUG
 printf("prefixMatch Entry:  \"%s\"    \"%s\"\n", pPat, pNam);
 #endif
@@ -435,6 +433,8 @@ printf("prefixMatch Entry:  \"%s\"    \"%s\"\n", pPat, pNam);
 printf("prefixMatch 1     \"%s\"    \"%s\"\n", PatternBuffer, NameBuffer);
 #endif
 
+	// Match the prefixes of the two pathspecs.
+	
 	// Get the pointers to the path bodies (if any)
 	// (The prefixes contain the root separator, if any)
 	// Matching prefixes must be identical in length and content
@@ -444,8 +444,10 @@ printf("prefixMatch 1     \"%s\"    \"%s\"\n", PatternBuffer, NameBuffer);
 	char *pNamBody  = PointPastPrefix(NameBuffer);
 	int   lengthNam = (int)(pNamBody - NameBuffer);
 
-	result = ((lengthPat == lengthNam)
-		  &&  (strncmp(PatternBuffer, NameBuffer, lengthPat) == 0));
+	// Check if the prefixes match
+	
+	result =  ((lengthPat == lengthNam)
+		   &&  (strncmp(PatternBuffer, NameBuffer, lengthPat) == 0));
 
 	if (result == FALSE)	// If the prefixes don't match,
 		goto exit;			//   we are done
@@ -454,11 +456,13 @@ printf("prefixMatch 1     \"%s\"    \"%s\"\n", PatternBuffer, NameBuffer);
 printf("prefixMatch 2     \"%s\"    \"%s\"\n", pPatBody, pNamBody);
 #endif
 
+	// Compile the SEGMENT tables for the two pathspecs.
+
 	// The two prefixes are matched, and we have pointers to both path bodies
 	// Compile the two path bodies into the respective SEGMENT structures
-	// Each body now contains some number of directories and (possibly) a file
-	// and we have already skipped over any root separators
-	// NUL each further separator to make each segment NUL terminated
+	// Each body now contains some number of directories (and possibly) a file
+	// and we have already skipped over the root separators
+	// NUL each intermediate separator to make each segment NUL terminated
 	// (except possible initial root separators)
 	// Keep lists of the body segments and whether each is WILD or RWILD
 	// Count number of segments in each body
@@ -477,11 +481,8 @@ printf("prefixMatch 2     \"%s\"    \"%s\"\n", pPatBody, pNamBody);
 		||  (strchr(pSegTbl->pBuffer, '?') != NULL))
 			pSegTbl->wild   = TRUE;
 
-		if (strcmp(pSegTbl->pBuffer, "**") == 0)
-			{
-			if (strcmp(pSegTbl->pBuffer, "**") == 0)	// Flag RWILD segment
+		if (strncmp(pSegTbl->pBuffer, "**", 2) == 0)
 			pSegTbl->rwild  = TRUE;
-			}
 		}
 
 	result = TRUE;			// Because the prefixes did match
@@ -583,105 +584,16 @@ printf("\npnMatch Exit:  %s\n", result ? "Match" : "No match");
 	}
 
 // --------------------------------------------------------------------------
-	int						// Return TRUE if the name fragments match
+	int						// Return TRUE if the pattern would match the name
 pnOverlap (					// Test two pathspecs for pathspec overlap
 	const char *pPat,		// Ptr to the Pattern pathspec
 	const char *pNam)		// Ptr to the Name pathspec
 
 	{
-	int  result = FALSE;	// The returned result, assume no overlap
+	// Check if the pattern could expand to match the test file name
 
-	// Check for overlap between two pathspecs.
-	// The pathspecs are matched only up to a wild segment.
-	// If they match, the SEGMENT structures will also be built
-
-#ifdef DEBUG
-printf("\npnOverlap Entry:  \"%s\"    \"%s\"\n", pPat, pNam);
-#endif
-
-	if (! prefixMatch(pPat, pNam))	// Check for prefix mismatch
-		{
-		result = FALSE;		// No match, no structures, no overlap
-		goto exit;
-		}
-
-	// For the overlap test, we want to compare the two paths
-	// only up to but not including the first RWILD directory
-	// Count the number of non-wild pattern segments, and
-	// truncate the pattern SEGMENT table count to that number
- 
-	int numPat     = numPatIndex;	// Number of non-RWILD segments
-	int numRwild   = 0;		// TRUE if there is any RWILD segment
-	int plus1wild  = 0;		// TRUE if WILD at the name length plus 1 position
-
-	for (int index = 0; (index < numPatIndex); (++index))
-		{
-		SEGMENT *pSegTbl = PointPattern(index);
-
-		if (pSegTbl->rwild)
-			{
-			++numRwild;
-			numPat = pSegTbl->index;
-			}
-
-		if (pSegTbl->index == numNamIndex)
-			++plus1wild;
-		}
-
-#ifdef DEBUG
-printf("Pat [%d]  Nam [%d]\n\n", numPat, numNamIndex);
-#endif
-
-	// There are three cases of possible overlap.  If all of
-	// these cases can be ruled out, return no overlap now.
-
-	if ((numRwild == 0)
-	&&  (! (plus1wild  &&  (numPatIndex == numNamIndex + 1)))
-	&&  (! (numNamIndex == numPatIndex)))
-		{
-		result = FALSE;		// No possibility of overlap
-		goto exit;
-		}
-
-	// Overlap is still possible if the two commomn paths match.
-	// Determine the number of segments to test for overlap
-	// as the segment count of the shortest non-RWILD path.
-	// Then,test the two filespecs for common pathspec match.
-
-	int commonLen = min(numNamIndex, numPat);
-	numNamIndex = numPatIndex = commonLen;
-
-	result = (_pathMatch(0, 0, 0));
-
-exit:	// All exits pass through the exit message
-
-#ifdef DEBUG
-printf("\npnOverlap Exit:  %s\n", result ? "Overlap" : "No overlap");
-#endif
-
-	return (result);
+	return pnMatch(pPat, pNam);
 	}
-
-//  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-#if 0	// Notes on the overlap algorithm
-There is possible overlap
-
-if:		RWILD anywhere in the pattern
-	and (no requirements about WILD segments)
-	and (no requirements about pattern and name counts)
-	and common non-RWILD segments match
-
-or if:	no RWILD
-	and WILD segment at (name count +1) position
-	and pattern count == (name count + 1)
-	and common non-RWILD segments match
-
-or if:	no RWILD
-	and (no requirements about WILD segments)
-	and pattern count == name count
-	and common non-RWILD segments match
-#endif
 
 // --------------------------------------------------------------------------
 #ifdef DEBUG
