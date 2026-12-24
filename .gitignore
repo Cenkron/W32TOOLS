@@ -361,3 +361,15 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+/GREP/test.bat
+/GREP/test2.bat
+/SED/AR/GREPLIB.C
+/SED/AR/GREPLIB.H
+/SED/AR/SR_ENGIN.C
+/SED/AR/SR_EXTER.H
+/SED/Test1.bat
+/SED/Test2.bat
+/SED/X/test.dat
+/SED/test.in
+/SED/test.out
+/SED/test3.bat
