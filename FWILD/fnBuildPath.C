@@ -13,9 +13,10 @@
 |		const char *pFileSpec)	Ptr to the filespec containing a pathspec
 |
 |
-|	    int						Returns TRUE if successful verify/construct
-|	fnMakePath (				Verify/Construct the path (if necessary)
-|		const char *pathspec)	Pointer to the pathspec
+|	    int						Returns 0 if successful verify/construct
+|	fnMakePath (void)				Verify/Construct the path (if necessary)
+|								Returns -1 if unsuccessful
+|								(Requires previous call to _fnGetPath() )
 |
 |
 |		int						Returns TRUE if buildable path found, else FALSE
@@ -52,7 +53,7 @@
 
 // ---------------------------------------------------------------------------
 //	#define TEST	// Define this to include the test main
-//	#define DEBUG	// Define this to include the diagnostics
+//  #define DEBUG	// Define this to include the diagnostics
 
 #ifdef  TEST
 #define DEBUG
