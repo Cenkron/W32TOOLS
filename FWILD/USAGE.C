@@ -19,7 +19,7 @@ usage (void)
 
 	{
 	printf(usagedoc[0],
-	optswch, optswch, optswch, optswch, optswch, optswch);
+		optswch, optswch, optswch, optswch, optswch, optswch);
 	putchar('\n');
 	exit(2);
 	}
